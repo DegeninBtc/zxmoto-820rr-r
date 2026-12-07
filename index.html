@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ZXMOTO 820RR-R · 性能版 3D 复刻</title>
+<style>
+  :root { --bg:#0d0f13; --panel:rgba(18,20,26,.82); --line:rgba(255,255,255,.08); --txt:#e8eaee; --dim:#8b909a; --red:#e10600; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--txt);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif; }
+  #app { position:fixed; inset:0; }
+  #panel { position:fixed; top:16px; left:16px; width:300px; max-height:calc(100% - 32px); overflow:auto;
+    background:var(--panel); backdrop-filter:blur(14px); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .brand { display:flex; gap:12px; align-items:center; margin-bottom:10px; }
+  .logo { width:42px; height:42px; border-radius:10px; background:linear-gradient(135deg,#e10600,#7a0000);
+    display:grid; place-items:center; font-weight:900; font-style:italic; letter-spacing:-1px; }
+  h1 { font-size:18px; margin:0; letter-spacing:.5px; }
+  .brand p { margin:2px 0 0; font-size:12px; color:var(--dim); }
+  h3 { font-size:11px; text-transform:uppercase; letter-spacing:1.5px; color:var(--dim); margin:14px 0 8px; font-weight:600; }
+  .swatches { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; }
+  .sw { display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:8px; border:1px solid var(--line);
+    background:rgba(255,255,255,.03); color:var(--txt); font-size:12px; cursor:pointer; }
+  .sw i { width:18px; height:18px; border-radius:50%; flex:none; box-shadow:inset 0 0 0 1px rgba(255,255,255,.25); }
+  .sw.on { border-color:var(--red); background:rgba(225,6,0,.12); }
+  .btns { display:flex; flex-wrap:wrap; gap:6px; }
+  button { font:inherit; }
+  .btns button, .downloads button { padding:6px 10px; border-radius:8px; border:1px solid var(--line); background:rgba(255,255,255,.05);
+    color:var(--txt); font-size:12px; cursor:pointer; }
+  .btns button:hover, .downloads button:hover, .sw:hover { background:rgba(255,255,255,.1); }
+  .tg { display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:5px 0; cursor:pointer; }
+  .tg input { accent-color:var(--red); width:16px; height:16px; }
+  .color { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--dim); margin-top:8px; }
+  .color input { width:44px; height:24px; border:none; background:none; padding:0; cursor:pointer; }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  td { padding:5px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  td:first-child { color:var(--dim); width:68px; }
+  .note { font-size:11px; color:var(--dim); line-height:1.6; margin:12px 0 10px; }
+  .note a { color:inherit; }
+  .downloads { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .downloads button { padding:8px; }
+  #hint { position:fixed; bottom:14px; right:18px; font-size:12px; color:var(--dim); }
+  #loading { position:fixed; inset:0; display:grid; place-items:center; color:var(--dim); font-size:14px; background:var(--bg); transition:opacity .6s; }
+  @media (max-width:720px) {
+    #panel { inset:auto 10px 10px; width:auto; max-height:37%; padding:12px; }
+    #hint { display:none; }
+  }
+  /* Film showcase overlay */
+  body.film #panel, body.film #hint, body.film #loading { display:none !important; }
+  #filmHud { display:none; position:fixed; inset:0; pointer-events:none; font-size:clamp(13px,1.18vw,46px); }
+  body.film #filmHud { display:block; }
+  .film-top { position:absolute; top:6.5%; left:4%; display:flex; align-items:center; gap:.5em; }
+  .film-top .logo { width:1.35em; height:1.35em; border-radius:.23em; font-size:1em; letter-spacing:-.05em; }
+  .film-top .ft-title { font-size:.84em; font-weight:800; letter-spacing:.12em; }
+  .film-cap { position:absolute; left:4%; bottom:7%; max-width:46%; text-shadow:0 .08em .5em rgba(0,0,0,.8); }
+  .film-cap .fc-tag { width:fit-content; margin-bottom:.46em; padding:.23em .53em; border-radius:.18em;
+    color:#fff; background:#c71727; font-size:.59em; font-weight:750; letter-spacing:.10em; }
+  .film-cap .fc-main { font-size:1.73em; font-weight:800; letter-spacing:.025em; line-height:1.08; }
+  .film-cap .fc-desc { font-size:.68em; color:#d4d9e2; margin-top:.44em; letter-spacing:.03em; }
+  .film-fade { position:absolute; inset:0; background:#000; opacity:0; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./three.module.js",
+  "three/addons/controls/OrbitControls.js": "./OrbitControls.js",
+  "three/addons/environments/RoomEnvironment.js": "./RoomEnvironment.js",
+  "three/addons/geometries/RoundedBoxGeometry.js": "./RoundedBoxGeometry.js",
+  "three/addons/modifiers/TessellateModifier.js": "./TessellateModifier.js",
+  "three/addons/exporters/GLTFExporter.js": "./GLTFExporter.js"
+} }
+</script>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="panel">
+  <div class="brand">
+    <div class="logo">ZX</div>
+    <div><h1>ZXMOTO 820RR-R</h1><p>张雪机车 · 性能版 3D 复刻模型</p></div>
+  </div>
+
+  <h3>涂装</h3>
+  <div id="liveries" class="swatches"></div>
+  <label class="color">自定义主色 <input type="color" id="customColor" value="#f6f7f9" /></label>
+
+  <h3>视角</h3>
+  <div class="btns">
+    <button data-view="hero">前 3/4</button>
+    <button data-view="side">右侧</button>
+    <button data-view="left">左侧</button>
+    <button data-view="front">正前</button>
+    <button data-view="rear">后 3/4</button>
+    <button data-view="top">俯视</button>
+  </div>
+
+  <h3>展示</h3>
+  <label class="tg">自动旋转 <input type="checkbox" id="tRotate" checked /></label>
+  <label class="tg">模拟行驶 <input type="checkbox" id="tDrive" /></label>
+  <label class="tg">爆炸视图 <input type="checkbox" id="tExplode" /></label>
+  <label class="tg">隐藏外壳（看车架/发动机） <input type="checkbox" id="tNaked" /></label>
+
+  <h3>参数（公开资料，供参考）</h3>
+  <table>
+    <tr><td>发动机</td><td>直列三缸 · DOHC · 12 气门 · 水冷</td></tr>
+    <tr><td>排量</td><td>818.8 cc</td></tr>
+    <tr><td>功率</td><td>约 145 匹 / 13,500 rpm</td></tr>
+    <tr><td>扭矩</td><td>约 85 N·m</td></tr>
+    <tr><td>车架</td><td>哑光黑铝合金双梁 + 银色镂空副车架</td></tr>
+    <tr><td>悬挂</td><td>KYB 43 mm 倒置前叉（DLC 涂层）</td></tr>
+    <tr><td>制动</td><td>Brembo 径向四活塞 · 330 mm 双浮动盘</td></tr>
+    <tr><td>排气</td><td>右侧上扬排气 · 碳纤尾盖</td></tr>
+    <tr><td>轮毂</td><td>锻造古铜色多辐铝合金轮毂</td></tr>
+    <tr><td>整备</td><td>约 186 kg</td></tr>
+  </table>
+
+  <p class="note">非官方模型。外形按实车照片近似建模。<a href="https://plus.webike.hk/zh-cn/2026/11/30/zxmoto-820rr-r-hong-kong-arrival/" target="_blank" rel="noopener noreferrer">参数参考</a></p>
+  <div class="downloads">
+    <button id="shot">保存截图</button>
+    <button id="export">导出 GLB</button>
+  </div>
+</div>
+
+<div id="hint">左键旋转 · 右键平移 · 滚轮缩放</div>
+<div id="loading">正在构建 820RR-R 模型…</div>
+<div id="filmHud">
+  <div class="film-top">
+    <div class="logo">ZX</div>
+    <div class="ft-title">ZXMOTO 820RR-R</div>
+  </div>
+  <div class="film-cap" id="filmCap">
+    <div class="fc-tag" id="fcTag">PERFORMANCE EDITION</div>
+    <div class="fc-main" id="fcMain">张雪机车 820RR-R 性能版</div>
+    <div class="fc-desc" id="fcDesc">818.8cc 直列三缸 · 个人研究观赏复刻</div>
+  </div>
+  <div class="film-fade" id="filmFade"></div>
+</div>
+
+<script type="module" src="./main.js"></script>
+</body>
+</html>
